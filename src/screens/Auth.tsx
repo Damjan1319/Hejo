@@ -30,7 +30,7 @@ export default function Auth() {
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
-        options: { data: { username, display_name: name.trim(), lang }, emailRedirectTo: window.location.origin }
+        options: { data: { username, display_name: name.trim(), lang }, emailRedirectTo: window.location.origin + import.meta.env.BASE_URL }
       });
       if (error) toast(error.message);
       else if (!data.session) setInfo(t.checkEmail);
@@ -40,7 +40,7 @@ export default function Auth() {
 
   const reset = async () => {
     if (!email.trim()) return toast(t.enterEmailFirst);
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin });
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin + import.meta.env.BASE_URL });
     toast(error ? error.message : t.resetSent);
   };
 
