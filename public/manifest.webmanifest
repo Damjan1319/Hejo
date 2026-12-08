@@ -1,0 +1,9 @@
+{
+  "name": "Hejo",
+  "short_name": "Hejo",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#EFEEE9",
+  "theme_color": "#EFEEE9",
+  "icons": [{ "src": "/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
