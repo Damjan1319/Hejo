@@ -55,9 +55,9 @@ Fajl `.github/workflows/pages.yml` sam izgradi i objavi aplikaciju posle svakog 
 
 1. **Settings → Pages → Build and deployment → Source: GitHub Actions**
 2. **Settings → Secrets and variables → Actions → New repository secret**, dodaj dva:
-   `VITE_SUPABASE_URL` i `VITE_SUPABASE_ANON_KEY`
+   `VITE_SUPABASE_URL` (samo `https://xxxx.supabase.co`, bez `/rest/v1`) i `VITE_SUPABASE_ANON_KEY` (**Publishable** ključ `sb_publishable_…`, nikako Secret)
 3. **Actions → Objavi na GitHub Pages → Run workflow** (ili samo push bilo koje izmene)
-4. Link: `https://damjan1319.github.io/hejo/` (tačan link piše u Actions posle objave)
+4. Link: `https://damjan1319.github.io/Hejo/` (tačan link piše u Actions posle objave)
 5. Taj link dodaj u Supabase *Site URL* i *Redirect URLs*
 
 GitHub Pages je besplatan za **javne** repozitorijume. Za privatan repozitorijum treba GitHub Pro.

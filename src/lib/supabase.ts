@@ -1,9 +1,13 @@
 import { createClient } from '@supabase/supabase-js';
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+// Samo osnovna adresa projekta, bez /rest/v1 na kraju.
+const url = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim().replace(/\/(rest|auth)\/v1\/?$/, '').replace(/\/+$/, '');
+const key = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim();
 
-export const isConfigured = Boolean(url && key && !url.includes('TVOJ-PROJEKAT'));
+// Tajni ključ nikad ne sme u aplikaciju: svako ko otvori sajt bi mogao da ga pročita.
+export const usesSecretKey = Boolean(key && (key.startsWith('sb_secret_') || key.includes('service_role')));
+
+export const isConfigured = Boolean(url && key && !url.includes('TVOJ-PROJEKAT') && !usesSecretKey);
 
 export const supabase = createClient(url || 'http://localhost', key || 'missing', {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }

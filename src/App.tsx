@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from './lib/app';
-import { isConfigured, supabase } from './lib/supabase';
+import { isConfigured, supabase, usesSecretKey } from './lib/supabase';
 import { IconChat, IconFeed, IconPlus, IconUser } from './components/Icons';
 import { Spinner, Toast } from './components/ui';
 import Auth from './screens/Auth';
@@ -52,7 +52,7 @@ export default function App() {
     return (
       <div className="screen center-screen">
         <h1 className="h1">{t.setupTitle}</h1>
-        <p className="muted">{t.setupText}</p>
+        <p className="muted">{usesSecretKey ? t.secretKeyText : t.setupText}</p>
       </div>
     );
   }
