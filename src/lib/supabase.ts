@@ -13,6 +13,29 @@ export const supabase = createClient(url || 'http://localhost', key || 'missing'
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 
+// Veza sa serverom za slike se otvara odmah, pre prvog zahteva.
+if (url && typeof document !== 'undefined') {
+  const l = document.createElement('link');
+  l.rel = 'preconnect';
+  l.href = url;
+  l.crossOrigin = '';
+  document.head.appendChild(l);
+}
+
+/**
+ * Nove slike se čuvaju u tri veličine: ime.v2.jpg (puna), ime.v2.m.jpg (1080 px), ime.v2.s.jpg (480 px).
+ * Starije slike imaju samo punu veličinu, pa za njih vraćamo istu putanju.
+ */
+export function variant(path: string, size?: 'm' | 's'): string {
+  return size && /\.v2\.jpg$/.test(path) ? path.replace(/\.v2\.jpg$/, `.v2.${size}.jpg`) : path;
+}
+export function allVariants(path: string): string[] {
+  return /\.v2\.jpg$/.test(path) ? [path, variant(path, 'm'), variant(path, 's')] : [path];
+}
+export function postPhoto(path: string, size?: 'm' | 's'): string {
+  return publicUrl('posts', variant(path, size))!;
+}
+
 export function publicUrl(bucket: 'avatars' | 'covers' | 'posts', path: string | null | undefined): string | null {
   if (!path) return null;
   if (path.startsWith('http')) return path;

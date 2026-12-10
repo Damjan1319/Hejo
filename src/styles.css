@@ -147,7 +147,13 @@ textarea.bare { border: 0; outline: none; resize: none; background: transparent;
 .post-text.caption { padding: 14px 18px 0; }
 .post-photos { display: grid; gap: 2px; grid-template-columns: minmax(0, 1fr); }
 .post-photos.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.post-photos img { width: 100%; object-fit: cover; }
+.post-photos { position: relative; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.post-photos img { width: 100%; object-fit: cover; background: var(--soft); }
+.burst { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; color: #fff; animation: burst 0.7s ease-out forwards; filter: drop-shadow(0 4px 14px rgba(21,22,26,0.35)); }
+.burst svg { stroke: #fff; }
+.burst.off svg { fill: none; }
+@keyframes burst { 0% { opacity: 0; transform: scale(0.5); } 20% { opacity: 1; transform: scale(1.1); } 40% { transform: scale(0.95); } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.05); } }
+@media (prefers-reduced-motion: reduce) { .burst { animation: fade 0.6s linear forwards; } @keyframes fade { 0%, 60% { opacity: 1; } 100% { opacity: 0; } } }
 .post-actions { display: flex; align-items: center; gap: 4px; padding: 8px 12px 10px; }
 .act { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 10px 0 6px; border-radius: 12px; font-size: 14px; font-weight: 600; }
 .act.liked { background: #FBE4DE; }

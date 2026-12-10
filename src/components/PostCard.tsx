@@ -1,19 +1,21 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { displayName, useApp } from '../lib/app';
 import { relTime } from '../lib/i18n';
 import { fetchComments, toggleLike } from '../lib/posts';
-import { publicUrl, supabase } from '../lib/supabase';
+import { allVariants, postPhoto, supabase } from '../lib/supabase';
 import type { Comment, Post } from '../lib/types';
 import { IconCamera, IconChat, IconDots, IconHeart } from './Icons';
 import { Avatar } from './ui';
 
-export function PostCard({ post, onChange, onDeleted, showHeader = true, bigText = false }: {
+export function PostCard({ post, onChange, onDeleted, showHeader = true, bigText = false, priority = false }: {
   post: Post;
   onChange: (p: Post) => void;
   onDeleted?: (id: string) => void;
   showHeader?: boolean;
   bigText?: boolean;
+  /** Prva objava u feedu: slika se učitava odmah, ne čeka skrolovanje. */
+  priority?: boolean;
 }) {
   const { me, t, lang, toast } = useApp();
   const nav = useNavigate();
@@ -22,13 +24,27 @@ export function PostCard({ post, onChange, onDeleted, showHeader = true, bigText
   const [draft, setDraft] = useState('');
   const [menu, setMenu] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [burst, setBurst] = useState<{ key: number; liked: boolean } | null>(null);
+  const lastTap = useRef<{ t: number; x: number; y: number } | null>(null);
   if (!me) return null;
   const mine = post.author_id === me.id;
-  const photos = post.photos.map((p) => publicUrl('posts', p)!).filter(Boolean);
+  const photos = post.photos;
 
   const like = async () => {
     onChange({ ...post, liked: !post.liked, like_count: post.like_count + (post.liked ? -1 : 1) });
     await toggleLike(post, me.id);
+  };
+  // Dupli dodir na sliku: prvi put lajk, sledeći put povlači lajk.
+  const onPhotoTap = (e: React.PointerEvent) => {
+    const now = Date.now();
+    const prev = lastTap.current;
+    if (prev && now - prev.t < 320 && Math.abs(e.clientX - prev.x) < 30 && Math.abs(e.clientY - prev.y) < 30) {
+      lastTap.current = null;
+      setBurst({ key: now, liked: !post.liked });
+      like();
+    } else {
+      lastTap.current = { t: now, x: e.clientX, y: e.clientY };
+    }
   };
   const toggleComments = async () => {
     const next = !open;
@@ -54,7 +70,7 @@ export function PostCard({ post, onChange, onDeleted, showHeader = true, bigText
   const remove = async () => {
     setMenu(false);
     await supabase.from('posts').delete().eq('id', post.id);
-    if (post.photos.length) await supabase.storage.from('posts').remove(post.photos);
+    if (post.photos.length) await supabase.storage.from('posts').remove(post.photos.flatMap(allVariants));
     onDeleted?.(post.id);
   };
   const report = async () => {
@@ -91,8 +107,26 @@ export function PostCard({ post, onChange, onDeleted, showHeader = true, bigText
         {!photos.length && post.body && <p className={bigText ? 'post-text big' : 'post-text'}>{post.body}</p>}
       </div>
       {photos.length > 0 && (
-        <div className={'post-photos n' + Math.min(photos.length, 2)}>
-          {photos.map((src) => <img key={src} src={src} alt={t.photo} style={{ height: photos.length > 1 ? 180 : 280 }} loading="lazy" />)}
+        <div className={'post-photos n' + Math.min(photos.length, 2)} onPointerUp={onPhotoTap}>
+          {photos.map((path, i) => (
+            <img
+              key={path}
+              src={postPhoto(path, 'm')}
+              srcSet={`${postPhoto(path, 's')} 480w, ${postPhoto(path, 'm')} 1080w, ${postPhoto(path)} 2048w`}
+              sizes={photos.length > 1 ? '(max-width: 480px) 46vw, 222px' : '(max-width: 480px) 92vw, 446px'}
+              alt={t.photo}
+              draggable={false}
+              style={{ height: photos.length > 1 ? 180 : 280 }}
+              loading={priority && i === 0 ? 'eager' : 'lazy'}
+              fetchPriority={priority && i === 0 ? 'high' : 'auto'}
+              decoding="async"
+            />
+          ))}
+          {burst && (
+            <span key={burst.key} className={'burst' + (burst.liked ? '' : ' off')} aria-hidden="true" onAnimationEnd={() => setBurst(null)}>
+              <IconHeart size={96} filled={burst.liked} />
+            </span>
+          )}
         </div>
       )}
       {photos.length > 0 && post.body && <p className="post-text caption">{post.body}</p>}

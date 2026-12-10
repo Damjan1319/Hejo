@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { IMAGE_ACCEPT, prepareImage, randomName } from '../lib/image';
+import { uploadOne } from '../lib/upload';
 import { publicUrl, supabase } from '../lib/supabase';
 import { IconCamera, IconImage } from '../components/Icons';
 import { Avatar, Label } from '../components/ui';
@@ -25,11 +26,10 @@ export default function EditProfile() {
     if (!file) return;
     setUploading(kind);
     try {
-      const blob = await prepareImage(file, kind === 'avatar' ? 800 : 2048);
+      const blob = await prepareImage(file, kind === 'avatar' ? 512 : 2048, kind === 'avatar' ? 0.85 : 0.88);
       const bucket = kind === 'avatar' ? 'avatars' : 'covers';
       const path = `${me.id}/${randomName()}`;
-      const { error } = await supabase.storage.from(bucket).upload(path, blob, { contentType: 'image/jpeg' });
-      if (error) throw error;
+      await uploadOne(bucket, path, blob);
       const old = kind === 'avatar' ? me.avatar_url : me.cover_url;
       await supabase.from('profiles').update(kind === 'avatar' ? { avatar_url: path } : { cover_url: path }).eq('id', me.id);
       if (old) await supabase.storage.from(bucket).remove([old]);

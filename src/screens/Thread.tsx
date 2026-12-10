@@ -3,8 +3,9 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { displayName, useApp } from '../lib/app';
 import { backgroundFor, BACKGROUNDS } from '../lib/chat';
 import { clock } from '../lib/i18n';
-import { IMAGE_ACCEPT, prepareImage, randomName } from '../lib/image';
-import { chatImageUrl, supabase } from '../lib/supabase';
+import { IMAGE_ACCEPT, prepareImage, preparePhotoSet, randomName } from '../lib/image';
+import { uploadPhotoSet } from '../lib/upload';
+import { chatImageUrl, supabase, variant } from '../lib/supabase';
 import type { Message, MiniProfile } from '../lib/types';
 import { IconBack, IconCamera, IconDots, IconImage, IconPlus, IconPoll, IconSend } from '../components/Icons';
 import { Avatar, GroupAvatar, Spinner } from '../components/ui';
@@ -15,7 +16,7 @@ type Votes = Record<string, { option_index: number; user_id: string }[]>;
 
 function ChatImage({ path, className }: { path: string; className?: string }) {
   const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => { chatImageUrl(path).then(setUrl); }, [path]);
+  useEffect(() => { chatImageUrl(variant(path, 'm')).then((u) => u ?? chatImageUrl(path)).then(setUrl); }, [path]);
   return url ? <img className={className} src={url} alt="" /> : <span className={className + ' img-wait'} />;
 }
 
@@ -110,10 +111,7 @@ export default function Thread() {
     if (!file) return;
     toast(t.processing);
     try {
-      const blob = await prepareImage(file);
-      const path = `${conv.id}/${randomName()}`;
-      const { error } = await supabase.storage.from('chat').upload(path, blob, { contentType: 'image/jpeg' });
-      if (error) throw error;
+      const path = await uploadPhotoSet('chat', conv.id, await preparePhotoSet(file));
       await insert({ kind: 'image', image_path: path });
     } catch { toast(t.photoError); }
   };
@@ -140,7 +138,7 @@ export default function Thread() {
     try {
       const blob = await prepareImage(file, 2048);
       const path = `${conv.id}/bg-${me.id.slice(0, 8)}-${randomName()}`;
-      const { error } = await supabase.storage.from('chat').upload(path, blob, { contentType: 'image/jpeg' });
+      const { error } = await supabase.storage.from('chat').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
       if (error) throw error;
       await setBg('img:' + path);
       setPanel('none');

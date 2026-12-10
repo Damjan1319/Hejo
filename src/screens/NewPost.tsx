@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../lib/app';
-import { IMAGE_ACCEPT, isImageFile, prepareImage, randomName } from '../lib/image';
+import { IMAGE_ACCEPT, isImageFile, preparePhotoSet, type PhotoSet } from '../lib/image';
+import { uploadPhotoSet } from '../lib/upload';
 import { supabase } from '../lib/supabase';
 import { IconCamera, IconClose, IconImage } from '../components/Icons';
 import { Label, Segmented } from '../components/ui';
 
-interface Picked { id: string; blob: Blob | null; url: string | null; failed?: boolean }
+interface Picked { id: string; set: PhotoSet | null; url: string | null }
 
 export default function NewPost() {
   const { me, t, toast } = useApp();
@@ -25,30 +26,23 @@ export default function NewPost() {
     e.target.value = '';
     for (const file of files) {
       const id = crypto.randomUUID();
-      setPicked((p) => [...p, { id, blob: null, url: null }]);
-      prepareImage(file)
-        .then((blob) => setPicked((p) => p.map((x) => (x.id === id ? { ...x, blob, url: URL.createObjectURL(blob) } : x))))
+      setPicked((p) => [...p, { id, set: null, url: null }]);
+      preparePhotoSet(file)
+        .then((set) => setPicked((p) => p.map((x) => (x.id === id ? { ...x, set, url: URL.createObjectURL(set.s) } : x))))
         .catch(() => {
           setPicked((p) => p.filter((x) => x.id !== id));
           toast(t.photoError);
         });
     }
   };
-  const processing = picked.some((p) => !p.blob);
+  const processing = picked.some((p) => !p.set);
   const canPost = (text.trim() || picked.length) && !busy && !processing;
 
   const publish = async () => {
     if (!me || !canPost) return;
     setBusy(true);
     try {
-      const paths: string[] = [];
-      for (const p of picked) {
-        const blob = p.blob!;
-        const path = `${me.id}/${randomName()}`;
-        const { error } = await supabase.storage.from('posts').upload(path, blob, { contentType: 'image/jpeg' });
-        if (error) throw error;
-        paths.push(path);
-      }
+      const paths = await Promise.all(picked.map((p) => uploadPhotoSet('posts', me.id, p.set!)));
       const { error } = await supabase.from('posts').insert({
         author_id: me.id,
         body: text.trim(),

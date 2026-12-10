@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { displayName, useApp } from '../lib/app';
 import { fetchUserPosts } from '../lib/posts';
-import { publicUrl, supabase } from '../lib/supabase';
+import { postPhoto, publicUrl, supabase } from '../lib/supabase';
 import type { Post, Profile } from '../lib/types';
 import { IconBack, IconChat, IconClose, IconDots, IconGear, IconGrid, IconLines, IconPencil } from '../components/Icons';
 import { PostCard } from '../components/PostCard';
@@ -127,7 +127,7 @@ export default function ProfileScreen({ own = false }: { own?: boolean }) {
             <div className="grid3">
               {photoPosts.map((x) => (
                 <button key={x.id} className="tile" onClick={() => setViewing(x.id)} aria-label={t.photo}>
-                  <img src={publicUrl('posts', x.photos[0])!} alt="" loading="lazy" />
+                  <img src={postPhoto(x.photos[0], 's')} alt="" loading="lazy" decoding="async" />
                   {x.photos.length > 1 && <span className="tile-n">{x.photos.length}</span>}
                 </button>
               ))}

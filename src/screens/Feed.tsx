@@ -10,10 +10,20 @@ import { Avatar, Spinner } from '../components/ui';
 
 const PAGE = 20;
 
+// Feed se pamti dok je aplikacija otvorena: povratak na Feed je trenutan, a nove objave stižu u pozadini.
+const cache: { meId: string | null; today: Post[] | null } = { meId: null, today: null };
+
 export default function Feed() {
   const { me, t, unreadNotifs } = useApp();
   const nav = useNavigate();
-  const [today, setToday] = useState<Post[] | null>(null);
+  const [today, setTodayState] = useState<Post[] | null>(() => (cache.meId === me?.id ? cache.today : null));
+  const setToday = (v: Post[] | null | ((x: Post[] | null) => Post[] | null)) =>
+    setTodayState((prev) => {
+      const next = typeof v === 'function' ? v(prev) : v;
+      cache.meId = me?.id ?? null;
+      cache.today = next;
+      return next;
+    });
   const [older, setOlder] = useState<Post[]>([]);
   const [olderOpen, setOlderOpen] = useState(false);
   const [noMore, setNoMore] = useState(false);
@@ -23,7 +33,7 @@ export default function Feed() {
 
   useEffect(() => {
     if (!me) return;
-    fetchFeed(me.id, { since: startOfToday() }).then(setToday).catch(() => setToday([]));
+    fetchFeed(me.id, { since: startOfToday() }).then((v) => setToday(v)).catch(() => setToday((x) => x ?? []));
   }, [me]);
 
   useEffect(() => {
@@ -84,7 +94,7 @@ export default function Feed() {
         <p className="label">{t.today}</p>
         {today === null && <Spinner />}
         {today?.length === 0 && <p className="muted center">{t.emptyFeed}</p>}
-        {today?.map((p) => <PostCard key={p.id} post={p} onChange={update('today')} onDeleted={removed} />)}
+        {today?.map((p, i) => <PostCard key={p.id} post={p} onChange={update('today')} onDeleted={removed} priority={i === 0} />)}
         <div className="divider"><span />{t.allToday}<span /></div>
         {!olderOpen && <button className="btn pill center-self" onClick={loadOlder}><IconDown size={16} />{t.loadEarlier}</button>}
         {olderOpen && (

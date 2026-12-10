@@ -53,25 +53,29 @@ async function decode(file: File): Promise<Decoded> {
   }
 }
 
+async function encode(img: Decoded, maxSide: number, quality: number): Promise<Blob> {
+  const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+  const w = Math.max(1, Math.round(img.width * scale));
+  const h = Math.max(1, Math.round(img.height * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('no_canvas');
+  ctx.fillStyle = '#FFFFFF'; // providni PNG ne postaje crn u JPG-u
+  ctx.fillRect(0, 0, w, h);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img.source, 0, 0, w, h);
+  return new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode_failed'))), 'image/jpeg', quality)
+  );
+}
+
 export async function prepareImage(file: File, maxSide = 2048, quality = 0.9): Promise<Blob> {
   const img = await decode(file);
   try {
-    const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-    const w = Math.max(1, Math.round(img.width * scale));
-    const h = Math.max(1, Math.round(img.height * scale));
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('no_canvas');
-    ctx.fillStyle = '#FFFFFF'; // providni PNG ne postaje crn u JPG-u
-    ctx.fillRect(0, 0, w, h);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img.source, 0, 0, w, h);
-    return await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode_failed'))), 'image/jpeg', quality)
-    );
+    return await encode(img, maxSide, quality);
   } finally {
     img.done();
   }
@@ -79,4 +83,17 @@ export async function prepareImage(file: File, maxSide = 2048, quality = 0.9): P
 
 export function randomName(ext = 'jpg') {
   return `${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+}
+
+export interface PhotoSet { full: Blob; m: Blob; s: Blob }
+
+/** Jedno otvaranje slike, tri veličine: puna (2048), za feed (1080) i sličica (480). */
+export async function preparePhotoSet(file: File): Promise<PhotoSet> {
+  const img = await decode(file);
+  try {
+    const [full, m, s] = await Promise.all([encode(img, 2048, 0.9), encode(img, 1080, 0.82), encode(img, 480, 0.78)]);
+    return { full, m, s };
+  } finally {
+    img.done();
+  }
 }
