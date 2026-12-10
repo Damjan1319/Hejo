@@ -12,6 +12,7 @@ Isti kod radi u browseru (i kao aplikacija instalirana sa početnog ekrana), a k
 1. Otvori https://supabase.com → **New project**. Region: **Central EU (Frankfurt)**.
 2. Kad se projekat napravi: **SQL Editor → New query**, nalepi ceo sadržaj fajla
    `supabase/migrations/0001_init.sql` i klikni **Run**. To pravi sve tabele, pravila pristupa, skladište slika i realtime.
+   Zatim isto tako, redom, i ostale fajlove iz tog foldera (`0002_…`, `0003_…`). Svaki se pokreće samo jednom.
 3. **Authentication → URL Configuration**:
    - *Site URL*: `http://localhost:5173` (kasnije adresa sajta, npr. `https://hejo.dscode.rs`)
    - *Redirect URLs*: dodaj i `http://localhost:5173` i buduću adresu sajta.

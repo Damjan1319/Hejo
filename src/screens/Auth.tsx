@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { supabase } from '../lib/supabase';
 import { Logo } from '../components/Icons';
@@ -15,6 +16,7 @@ export default function Auth() {
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState<string | null>(null);
   const check = useUsernameCheck(username, mode === 'signup');
+  const nav = useNavigate();
 
   useEffect(() => setInfo(null), [mode]);
 
@@ -26,6 +28,7 @@ export default function Auth() {
     if (mode === 'login') {
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (error) toast(error.message);
+      else nav('/', { replace: true });
     } else {
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
@@ -34,6 +37,7 @@ export default function Auth() {
       });
       if (error) toast(error.message);
       else if (!data.session) setInfo(t.checkEmail);
+      else nav('/profil', { replace: true });
     }
     setBusy(false);
   };

@@ -4,7 +4,8 @@ import { displayName, useApp } from '../lib/app';
 import { relTime } from '../lib/i18n';
 import { supabase } from '../lib/supabase';
 import type { MiniProfile, Notification } from '../lib/types';
-import { IconChat, IconHeart } from '../components/Icons';
+import { IconChat, IconHeart, IconUser } from '../components/Icons';
+import { myFriendIds } from '../lib/posts';
 import { Avatar, BackHeader, Spinner } from '../components/ui';
 
 interface InviteInfo { name: string; members: string[]; myStatus: 'invited' | 'active' | 'gone' }
@@ -16,6 +17,7 @@ export default function Notifications() {
   const [people, setPeople] = useState<Record<string, MiniProfile>>({});
   const [invites, setInvites] = useState<Record<string, InviteInfo>>({});
   const [unseen, setUnseen] = useState<Set<string>>(new Set());
+  const [friends, setFriends] = useState<Set<string>>(new Set());
 
   const load = useCallback(async () => {
     if (!me) return;
@@ -41,6 +43,7 @@ export default function Notifications() {
       }
     }
     setPeople(await profiles([...list.map((n) => n.actor_id).filter(Boolean) as string[], ...memberIds]));
+    setFriends(new Set(await myFriendIds(me.id)));
     setInvites(info);
     setItems(list);
     setUnseen(new Set(list.filter((n) => !n.read).map((n) => n.id)));
@@ -57,6 +60,13 @@ export default function Notifications() {
     if (error) return toast(t.error);
     setInvites((x) => ({ ...x, [convId]: { ...x[convId], myStatus: accept ? 'active' : 'gone' } }));
     refreshCounts();
+  };
+
+  const addBack = async (id: string) => {
+    if (!me) return;
+    const { error } = await supabase.from('follows').insert({ follower_id: me.id, followee_id: id });
+    if (error) return toast(t.error);
+    setFriends((f) => new Set(f).add(id));
   };
 
   const inviteList = (items ?? []).filter((n) => n.type === 'invite' && n.conversation_id && invites[n.conversation_id]);
@@ -100,19 +110,30 @@ export default function Notifications() {
         {activity.length > 0 && <span className="label">{t.activity}</span>}
         {activity.length > 0 && (
           <div className="card list">
-            {activity.map((n) => (
-              <button key={n.id} className="list-row" onClick={() => n.post_id && nav(`/profil?post=${n.post_id}`)}>
-                <span className="rel">
-                  <Avatar p={people[n.actor_id ?? '']} size={42} />
-                  <span className={'mini-badge ' + n.type}>{n.type === 'like' ? <IconHeart size={10} filled /> : <IconChat size={10} />}</span>
-                </span>
-                <span className="col grow">
-                  <span><b>{displayName(people[n.actor_id ?? ''])}</b> {n.type === 'like' ? t.likedYour : t.commentedYour}</span>
-                  <span className="muted small">{relTime(n.created_at, t, lang)}</span>
-                </span>
-                {unseen.has(n.id) && <span className="dot" />}
-              </button>
-            ))}
+            {activity.map((n) => {
+              const actor = people[n.actor_id ?? ''];
+              const open = () => (n.type === 'follow' ? actor && nav(`/u/${actor.username}`) : n.post_id && nav(`/profil?post=${n.post_id}`));
+              return (
+                <div key={n.id} className="list-row">
+                  <button className="row gap12 grow min0 linkish-row" onClick={open}>
+                    <span className="rel">
+                      <Avatar p={actor} size={42} />
+                      <span className={'mini-badge ' + n.type}>
+                        {n.type === 'like' ? <IconHeart size={10} filled /> : n.type === 'follow' ? <IconUser size={10} /> : <IconChat size={10} />}
+                      </span>
+                    </span>
+                    <span className="col grow min0">
+                      <span><b>{displayName(actor)}</b> {n.type === 'like' ? t.likedYour : n.type === 'follow' ? t.followedYou : t.commentedYour}</span>
+                      <span className="muted small">{relTime(n.created_at, t, lang)}</span>
+                    </span>
+                  </button>
+                  {n.type === 'follow' && n.actor_id && !friends.has(n.actor_id) && (
+                    <button className="btn primary small-btn" onClick={() => addBack(n.actor_id!)}>{t.addBack}</button>
+                  )}
+                  {unseen.has(n.id) && <span className="dot" />}
+                </div>
+              );
+            })}
           </div>
         )}
       </div>

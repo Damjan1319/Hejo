@@ -159,6 +159,8 @@ const sr = {
   decline: 'Odbij',
   likedYour: 'voli tvoju objavu',
   commentedYour: 'je komentarisao/la tvoju objavu',
+  followedYou: 'te je dodao/la za prijatelja',
+  addBack: 'Dodaj i ti',
   noNotifs: 'Još nema obaveštenja.',
   // opšte
   error: 'Nešto nije u redu. Pokušaj ponovo.',
@@ -322,6 +324,8 @@ const en: typeof sr = {
   decline: 'Decline',
   likedYour: 'liked your post',
   commentedYour: 'commented on your post',
+  followedYou: 'added you as a friend',
+  addBack: 'Add back',
   noNotifs: 'No notifications yet.',
   error: 'Something went wrong. Please try again.',
   loading: 'Loading…',

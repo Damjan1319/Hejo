@@ -69,7 +69,7 @@ export interface Notification {
   id: string;
   user_id: string;
   actor_id: string | null;
-  type: 'like' | 'comment' | 'invite';
+  type: 'like' | 'comment' | 'invite' | 'follow';
   post_id: string | null;
   comment_id: string | null;
   conversation_id: string | null;

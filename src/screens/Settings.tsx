@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import type { Lang } from '../lib/i18n';
 import { supabase } from '../lib/supabase';
@@ -7,7 +8,9 @@ import { IconCamera } from '../components/Icons';
 
 export default function Settings() {
   const { me, t, setLang, refreshMe, toast } = useApp();
+  const nav = useNavigate();
   if (!me) return null;
+  const logout = async () => { nav('/', { replace: true }); await supabase.auth.signOut(); };
 
   const set = async (patch: Partial<Profile>) => {
     const { error } = await supabase.from('profiles').update(patch).eq('id', me.id);
@@ -21,7 +24,7 @@ export default function Settings() {
     if (typed?.trim().toUpperCase() !== t.deleteWord) return;
     const { error } = await supabase.rpc('delete_my_account');
     if (error) return toast(t.error);
-    await supabase.auth.signOut();
+    await logout();
   };
 
   return (
@@ -42,7 +45,7 @@ export default function Settings() {
           <Toggle on={me.show_like_counts} label={t.showLikes} desc={t.likesDesc} onChange={(v) => set({ show_like_counts: v })} />
         </div>
         <div className="note"><IconCamera size={18} /><p>{t.rules}</p></div>
-        <button className="btn outline wide" onClick={() => supabase.auth.signOut()}>{t.logout}</button>
+        <button className="btn outline wide" onClick={logout}>{t.logout}</button>
         <button className="btn danger-text wide" onClick={deleteAccount}>{t.deleteAccount}</button>
       </div>
     </>
