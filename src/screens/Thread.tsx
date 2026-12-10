@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { displayName, useApp } from '../lib/app';
 import { backgroundFor, BACKGROUNDS } from '../lib/chat';
 import { clock } from '../lib/i18n';
-import { prepareImage, randomName } from '../lib/image';
+import { IMAGE_ACCEPT, prepareImage, randomName } from '../lib/image';
 import { chatImageUrl, supabase } from '../lib/supabase';
 import type { Message, MiniProfile } from '../lib/types';
 import { IconBack, IconCamera, IconDots, IconImage, IconPlus, IconPoll, IconSend } from '../components/Icons';
@@ -108,13 +108,14 @@ export default function Thread() {
     e.target.value = '';
     setPanel('none');
     if (!file) return;
+    toast(t.processing);
     try {
       const blob = await prepareImage(file);
       const path = `${conv.id}/${randomName()}`;
       const { error } = await supabase.storage.from('chat').upload(path, blob, { contentType: 'image/jpeg' });
       if (error) throw error;
       await insert({ kind: 'image', image_path: path });
-    } catch { toast(t.error); }
+    } catch { toast(t.photoError); }
   };
   const sendPoll = async () => {
     const question = pollQ.trim();
@@ -137,13 +138,13 @@ export default function Thread() {
     e.target.value = '';
     if (!file) return;
     try {
-      const blob = await prepareImage(file, 1400);
+      const blob = await prepareImage(file, 2048);
       const path = `${conv.id}/bg-${me.id.slice(0, 8)}-${randomName()}`;
       const { error } = await supabase.storage.from('chat').upload(path, blob, { contentType: 'image/jpeg' });
       if (error) throw error;
       await setBg('img:' + path);
       setPanel('none');
-    } catch { toast(t.error); }
+    } catch { toast(t.photoError); }
   };
   const leave = async () => {
     setMenu(false);
@@ -235,7 +236,7 @@ export default function Thread() {
           <button className="btn outline grow" onClick={() => setPanel('poll')}><IconPoll size={18} />{t.poll}</button>
         </div>
       )}
-      <input id="chat-foto" type="file" accept="image/*" className="sr" onChange={sendPhoto} />
+      <input id="chat-foto" type="file" accept={IMAGE_ACCEPT} className="sr" onChange={sendPhoto} />
 
       <div className="composer">
         <button className={'sq' + (panel === 'attach' ? ' dark' : '')} aria-label={t.attach} aria-expanded={panel === 'attach'}
@@ -259,7 +260,7 @@ export default function Thread() {
               ))}
             </div>
             <label htmlFor="chat-bg" className="btn outline wide"><IconCamera size={18} />{t.ownPhoto}</label>
-            <input id="chat-bg" type="file" accept="image/*" className="sr" onChange={ownBg} />
+            <input id="chat-bg" type="file" accept={IMAGE_ACCEPT} className="sr" onChange={ownBg} />
           </div>
         </div>
       )}

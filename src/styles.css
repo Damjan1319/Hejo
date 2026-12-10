@@ -163,6 +163,9 @@ textarea.bare { border: 0; outline: none; resize: none; background: transparent;
 .thumbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .thumb { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; }
+.thumb-wait { display: block; width: 100%; height: 100%; background: var(--soft); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) { .thumb-wait { animation: none; } }
 .thumb button { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: #fff; display: flex; align-items: center; justify-content: center; }
 .top-line { border-top: 1px solid #ECEAE3; padding-top: 10px; }
 

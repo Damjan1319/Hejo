@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../lib/app';
-import { prepareImage, randomName } from '../lib/image';
+import { IMAGE_ACCEPT, prepareImage, randomName } from '../lib/image';
 import { publicUrl, supabase } from '../lib/supabase';
 import { IconCamera, IconImage } from '../components/Icons';
 import { Avatar, Label } from '../components/ui';
@@ -25,7 +25,7 @@ export default function EditProfile() {
     if (!file) return;
     setUploading(kind);
     try {
-      const blob = await prepareImage(file, kind === 'avatar' ? 600 : 1600);
+      const blob = await prepareImage(file, kind === 'avatar' ? 800 : 2048);
       const bucket = kind === 'avatar' ? 'avatars' : 'covers';
       const path = `${me.id}/${randomName()}`;
       const { error } = await supabase.storage.from(bucket).upload(path, blob, { contentType: 'image/jpeg' });
@@ -34,8 +34,8 @@ export default function EditProfile() {
       await supabase.from('profiles').update(kind === 'avatar' ? { avatar_url: path } : { cover_url: path }).eq('id', me.id);
       if (old) await supabase.storage.from(bucket).remove([old]);
       await refreshMe();
-    } catch {
-      toast(t.error);
+    } catch (err) {
+      toast(String(err).includes('image') || String(err).includes('decode') ? t.photoError : t.error);
     }
     setUploading(null);
   };
@@ -72,7 +72,7 @@ export default function EditProfile() {
         <div className="col center-items gap12">
           <Avatar p={me} size={96} radius={28} />
           <label htmlFor="profilna" className="btn outline"><IconCamera size={16} />{uploading === 'avatar' ? t.loading : me.avatar_url ? t.changeAvatar : t.addAvatar}</label>
-          <input id="profilna" type="file" accept="image/*" className="sr" onChange={(e) => upload('avatar', e)} />
+          <input id="profilna" type="file" accept={IMAGE_ACCEPT} className="sr" onChange={(e) => upload('avatar', e)} />
         </div>
 
         <div className="field">
@@ -82,7 +82,7 @@ export default function EditProfile() {
           </div>
           <div className="row gap8">
             <label htmlFor="naslovna" className="btn outline grow"><IconImage size={16} />{uploading === 'cover' ? t.loading : cover ? t.changeCover : t.addCover}</label>
-            <input id="naslovna" type="file" accept="image/*" className="sr" onChange={(e) => upload('cover', e)} />
+            <input id="naslovna" type="file" accept={IMAGE_ACCEPT} className="sr" onChange={(e) => upload('cover', e)} />
             {cover && <button className="btn outline" onClick={removeCover}>{t.remove}</button>}
           </div>
         </div>
