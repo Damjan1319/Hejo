@@ -307,3 +307,21 @@ textarea.bare { border: 0; outline: none; resize: none; background: transparent;
   .poll { max-width: 420px; }
 }
 @media (min-width: 960px) and (max-width: 1239px) { .feed-aside { display: none; } }
+
+/* Svetla naslovna slika: tamni tekst i svetla izmaglica umesto tamne. */
+.hero.light { color: var(--ink); }
+.hero.light .hero-sub { color: #3B3F4A; }
+.hero.light .hero-scrim { background: linear-gradient(180deg, rgba(255,255,255,0) 20%, rgba(255,255,255,0.55) 100%); }
+.hero:not(.light).has-cover .hero-scrim { background: linear-gradient(180deg, rgba(21,22,26,0.05) 10%, rgba(21,22,26,0.55) 100%); }
+.hero.has-cover .hero-name, .hero.has-cover .hero-bio { text-shadow: 0 1px 8px rgba(0,0,0,0.25); }
+.hero.light .hero-name, .hero.light .hero-bio { text-shadow: 0 1px 8px rgba(255,255,255,0.6); }
+
+/* Prijava */
+.btn.google { gap: 10px; background: #fff; }
+.or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+.or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.input.code { font-size: 26px; letter-spacing: 8px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* Desna kartica na računaru */
+.feat { display: flex; gap: 12px; align-items: flex-start; }
+.feat-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; margin-top: 6px; }

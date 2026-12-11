@@ -36,11 +36,15 @@ export function FeedAside() {
   const { t } = useApp();
   return (
     <aside className="feed-aside">
-      <div className="card pad16 col gap12">
-        <div className="row gap8"><Logo size={26} /><span className="strong">{t.welcome}</span></div>
-        <p className="muted m0">{t.welcomeSub}</p>
+      <div className="card pad16 col gap14">
+        <div className="row gap8"><Logo size={26} /><span className="strong">{t.asideTitle}</span></div>
+        {([[t.f1t, t.f1d, 'var(--accent)'], [t.f2t, t.f2d, 'var(--tomato)'], [t.f3t, t.f3d, 'var(--saffron)']] as const).map(([h, d, c]) => (
+          <div key={h} className="feat">
+            <span className="feat-dot" style={{ background: c }} />
+            <div className="col gap2"><span className="strong">{h}</span><span className="muted small">{d}</span></div>
+          </div>
+        ))}
       </div>
-      <div className="note"><p>{t.rules}</p></div>
       <p className="muted small">© {new Date().getFullYear()} Hejo · DScode</p>
     </aside>
   );

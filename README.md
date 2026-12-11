@@ -117,3 +117,18 @@ src/screens/                        ekrani (Feed, Profil, Poruke, Čet, Obavešt
 src/styles.css                      ceo izgled
 capacitor.config.ts                 podešavanje za Android/iOS
 ```
+
+## Prijava kodom iz emaila i preko Google-a
+
+Hejo nema lozinke. Korisnik upiše email, stigne mu kod, upiše ga i unutra je (isto za nov i postojeći nalog). Može i dugmetom „Nastavi preko Google-a“.
+
+**1. Kod u emailu** – Supabase → Authentication → Emails (Templates):
+- u šablonima **Magic Link** i **Confirm signup** stavi kod umesto linka, npr.
+  `<h2>Tvoj Hejo kod</h2><p style="font-size:28px;letter-spacing:6px"><b>{{ .Token }}</b></p><p>Kod važi 1 sat.</p>`
+- Authentication → Sign In / Providers → Email: uključeno, „Confirm email“ može da ostane uključeno.
+
+**2. Da kod uvek stigne (SMTP)** – ugrađeni Supabase email šalje samo nekoliko poruka na sat. Authentication → Emails → SMTP Settings: unesi podatke svog email servisa (npr. Resend ili Brevo, oba imaju besplatan paket), pošiljalac npr. `Hejo <no-reply@dscode.rs>`.
+
+**3. Google** – u Google Cloud Console → APIs & Services → Credentials napravi „OAuth client ID“ (Web application). Pod „Authorized redirect URIs“ stavi `https://TVOJ-PROJEKAT.supabase.co/auth/v1/callback`. Client ID i Client Secret upiši u Supabase → Authentication → Sign In / Providers → Google i uključi ga.
+
+**4. Povratna adresa** – Authentication → URL Configuration: Site URL `https://damjan1319.github.io/Hejo/`, isto i u Redirect URLs.

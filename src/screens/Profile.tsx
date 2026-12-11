@@ -8,12 +8,33 @@ import { IconBack, IconChat, IconClose, IconDots, IconGear, IconGrid, IconLines,
 import { PostCard } from '../components/PostCard';
 import { Avatar, Spinner } from '../components/ui';
 
+/** Da li je naslovna slika svetla tamo gde stoji tekst (donji levi deo). */
+function imageTone(img: HTMLImageElement): 'light' | 'dark' {
+  try {
+    const c = document.createElement('canvas');
+    c.width = 32; c.height = 20;
+    const g = c.getContext('2d', { willReadFrequently: true })!;
+    // object-fit: cover – ista slika kao na ekranu, umanjena.
+    const box = img.getBoundingClientRect();
+    const r = Math.max(box.width / img.naturalWidth, box.height / img.naturalHeight) || 1;
+    const sw = box.width / r, sh = box.height / r;
+    g.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, 0, 0, 32, 20);
+    const d = g.getImageData(0, 6, 24, 14).data;
+    let sum = 0;
+    for (let i = 0; i < d.length; i += 4) sum += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+    return sum / (d.length / 4) > 0.6 ? 'light' : 'dark';
+  } catch {
+    return 'dark';
+  }
+}
+
 export default function ProfileScreen({ own = false }: { own?: boolean }) {
   const { me, t, toast } = useApp();
   const { username } = useParams();
   const nav = useNavigate();
   const [p, setP] = useState<Profile | null>(null);
   const [notFound, setNotFound] = useState(false);
+  const [tone, setTone] = useState<'light' | 'dark'>('dark');
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [tab, setTab] = useState<'photos' | 'texts'>('photos');
   const [friendCount, setFriendCount] = useState(0);
@@ -93,8 +114,8 @@ export default function ProfileScreen({ own = false }: { own?: boolean }) {
         </div>
       )} />
       <div className={'scroll' + (own ? '' : ' no-tabs')}>
-        <section className={'hero' + (cover ? ' has-cover' : '')}>
-          {cover ? <><img className="hero-img" src={cover} alt="" /><span className="hero-scrim" /></> : <><span className="c1" /><span className="c2" /></>}
+        <section className={'hero' + (cover ? ' has-cover' : '') + (cover && tone === 'light' ? ' light' : '')}>
+          {cover ? <><img className="hero-img" src={cover} alt="" crossOrigin="anonymous" onLoad={(e) => setTone(imageTone(e.currentTarget))} /><span className="hero-scrim" /></> : <><span className="c1" /><span className="c2" /></>}
           <div className="row gap14 rel">
             <Avatar p={p} size={64} radius={20} />
             <div className="col gap2">
@@ -102,7 +123,7 @@ export default function ProfileScreen({ own = false }: { own?: boolean }) {
               <span className="hero-sub">{line}</span>
             </div>
           </div>
-          <p className="hero-bio rel">{p.bio || (own ? t.myBio : '')}</p>
+          {p.bio && <p className="hero-bio rel">{p.bio}</p>}
           <span className="hero-sub rel">{friendCount} {t.friendsCount}</span>
         </section>
 

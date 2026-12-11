@@ -101,7 +101,7 @@ export default function EditProfile() {
           <span role="status" className={'hint ' + check.cls}>{check.msg(t)}</span>
         </div>
         <div className="field">
-          <div className="row between"><Label htmlFor="e-bio">{t.bio}</Label><span className="muted small">{bio.length}/150</span></div>
+          <div className="row between"><Label htmlFor="e-bio">{t.bio} <span className="opt">({t.optional})</span></Label><span className="muted small">{bio.length}/150</span></div>
           <textarea id="e-bio" className="input" rows={4} maxLength={150} value={bio} placeholder={t.bioPh} onChange={(e) => setBio(e.target.value)} />
         </div>
         <div className="field">

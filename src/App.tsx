@@ -15,6 +15,7 @@ import NewGroup from './screens/NewGroup';
 import Thread from './screens/Thread';
 import Notifications from './screens/Notifications';
 import ChatSplit from './screens/ChatSplit';
+import Welcome, { needsSetup } from './screens/Welcome';
 import { FeedAside, Sidebar } from './components/Sidebar';
 import { useDesktop } from './hooks/useDesktop';
 
@@ -63,6 +64,7 @@ export default function App() {
   if (!ready) return <div className="screen"><Spinner /></div>;
   if (!session) return <><Auth /><Toast /></>;
   if (!me) return <div className="screen"><Spinner /></div>;
+  if (needsSetup(me.username)) return <><Welcome /><Toast /></>;
 
   const withTabs = !desktop && ['/', '/poruke', '/profil'].includes(loc.pathname);
   const chatArea = desktop && /^\/poruke(\/(?!nova-grupa)[^/]+)?$/.test(loc.pathname);

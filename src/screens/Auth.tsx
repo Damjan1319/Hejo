@@ -1,51 +1,59 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../lib/app';
 import { supabase } from '../lib/supabase';
 import { Logo } from '../components/Icons';
 import { Label, Segmented } from '../components/ui';
-import { useUsernameCheck } from './useUsernameCheck';
 
+const redirectTo = () => window.location.origin + import.meta.env.BASE_URL;
+
+/** Ulaz je isti za nove i postojeće: email → kod iz poruke → unutra. Ili preko Google naloga. */
 export default function Auth() {
   const { t, lang, setLang, toast } = useApp();
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [step, setStep] = useState<'email' | 'code'>('email');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [username, setUsername] = useState('');
-  const [name, setName] = useState('');
+  const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
-  const [info, setInfo] = useState<string | null>(null);
-  const check = useUsernameCheck(username, mode === 'signup');
-  const nav = useNavigate();
+  const [wait, setWait] = useState(0);
+  const codeRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => setInfo(null), [mode]);
+  useEffect(() => {
+    if (wait <= 0) return;
+    const id = window.setTimeout(() => setWait(wait - 1), 1000);
+    return () => window.clearTimeout(id);
+  }, [wait]);
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (busy) return;
-    if (mode === 'signup' && check.state !== 'free') return;
+  useEffect(() => { if (step === 'code') codeRef.current?.focus(); }, [step]);
+
+  const sendCode = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const addr = email.trim().toLowerCase();
+    if (busy || !addr) return;
     setBusy(true);
-    if (mode === 'login') {
-      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      if (error) toast(error.message);
-      else nav('/', { replace: true });
-    } else {
-      const { data, error } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
-        options: { data: { username, display_name: name.trim(), lang }, emailRedirectTo: window.location.origin + import.meta.env.BASE_URL }
-      });
-      if (error) toast(error.message);
-      else if (!data.session) setInfo(t.checkEmail);
-      else nav('/profil', { replace: true });
-    }
+    const { error } = await supabase.auth.signInWithOtp({
+      email: addr,
+      options: { shouldCreateUser: true, data: { lang }, emailRedirectTo: redirectTo() }
+    });
     setBusy(false);
+    if (error) return toast(/rate|seconds|limit/i.test(error.message) ? t.codeTooSoon : error.message);
+    setEmail(addr);
+    setCode('');
+    setStep('code');
+    setWait(60);
   };
 
-  const reset = async () => {
-    if (!email.trim()) return toast(t.enterEmailFirst);
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin + import.meta.env.BASE_URL });
-    toast(error ? error.message : t.resetSent);
+  const verify = async (e?: React.FormEvent, value = code) => {
+    e?.preventDefault();
+    if (busy || value.length < 6) return;
+    setBusy(true);
+    const { error } = await supabase.auth.verifyOtp({ email, token: value, type: 'email' });
+    setBusy(false);
+    if (error) { setCode(''); toast(t.codeWrong); }
+    // Kad prođe, AppProvider dobije sesiju i sam otvori aplikaciju.
+  };
+
+  const google = async () => {
+    const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirectTo() } });
+    if (error) toast(/not enabled|provider/i.test(error.message) ? t.googleOff : error.message);
   };
 
   return (
@@ -58,44 +66,47 @@ export default function Auth() {
         <h1 className="h1">{t.welcome}</h1>
         <p className="muted">{t.welcomeSub}</p>
       </div>
-      <form className="card form" onSubmit={submit}>
-        {mode === 'signup' && (
-          <>
+
+      {step === 'email' ? (
+        <div className="card form">
+          <button type="button" className="btn outline wide google" onClick={google}>
+            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+            {t.withGoogle}
+          </button>
+          <div className="or"><span>{t.or}</span></div>
+          <form className="col gap12" onSubmit={sendCode}>
             <div className="field">
-              <Label htmlFor="a-name">{t.name} <span className="opt">({t.optional})</span></Label>
-              <input id="a-name" className="input" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+              <Label htmlFor="a-email">{t.email}</Label>
+              <input id="a-email" className="input" type="email" required value={email} placeholder="ime@gmail.com"
+                onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" />
             </div>
-            <div className="field">
-              <Label htmlFor="a-user">{t.username}</Label>
-              <div className={'input at ' + check.cls}>
-                <span aria-hidden="true">@</span>
-                <input id="a-user" value={username} maxLength={20} placeholder={t.usernamePh} autoCapitalize="none" autoComplete="username" spellCheck={false}
-                  onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/\s/g, ''))} />
-              </div>
-              <span role="status" className={'hint ' + check.cls}>{check.msg(t)}</span>
-            </div>
-          </>
-        )}
-        <div className="field">
-          <Label htmlFor="a-email">{t.email}</Label>
-          <input id="a-email" className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+            <button className="btn primary wide" type="submit" disabled={busy || !email.trim()}>{busy ? t.loading : t.sendCode}</button>
+            <p className="muted small m0">{t.codeExplain}</p>
+          </form>
+          <p className="muted small m0">{t.agree}</p>
         </div>
-        <div className="field">
-          <Label htmlFor="a-pass">{t.password}</Label>
-          <input id="a-pass" className="input" type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)}
-            autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
-          {mode === 'signup' && <span className="hint">{t.passwordHint}</span>}
-        </div>
-        {info && <p className="notice" role="status">{info}</p>}
-        <button className="btn primary wide" type="submit" disabled={busy || (mode === 'signup' && check.state !== 'free')}>
-          {mode === 'login' ? t.login : t.signup}
-        </button>
-        {mode === 'login' && <button type="button" className="linkish muted small" onClick={reset}>{t.forgot}</button>}
-        {mode === 'signup' && <p className="muted small">{t.agree}</p>}
-      </form>
-      <button className="linkish center strong" onClick={() => setMode(mode === 'login' ? 'signup' : 'login')}>
-        {mode === 'login' ? t.noAccount : t.haveAccount}
-      </button>
+      ) : (
+        <form className="card form" onSubmit={verify}>
+          <p className="m0">{t.codeSentTo} <strong>{email}</strong></p>
+          <div className="field">
+            <Label htmlFor="a-code">{t.codeLabel}</Label>
+            <input id="a-code" ref={codeRef} className="input code" value={code} inputMode="numeric" autoComplete="one-time-code" maxLength={10}
+              placeholder="••••••"
+              onChange={(e) => {
+                const v = e.target.value.replace(/\D/g, '').slice(0, 10);
+                setCode(v);
+              }} />
+            <span className="hint">{t.codeHint}</span>
+          </div>
+          <button className="btn primary wide" type="submit" disabled={busy || code.length < 6}>{busy ? t.loading : t.enter}</button>
+          <div className="row between">
+            <button type="button" className="linkish muted small" onClick={() => setStep('email')}>{t.otherEmail}</button>
+            <button type="button" className="linkish small strong" disabled={wait > 0 || busy} onClick={() => sendCode()}>
+              {wait > 0 ? `${t.resend} (${wait})` : t.resend}
+            </button>
+          </div>
+        </form>
+      )}
     </div>
   );
 }
