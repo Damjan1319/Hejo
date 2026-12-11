@@ -10,7 +10,7 @@ export const usesSecretKey = Boolean(key && (key.startsWith('sb_secret_') || key
 export const isConfigured = Boolean(url && key && !url.includes('TVOJ-PROJEKAT') && !usesSecretKey);
 
 export const supabase = createClient(url || 'http://localhost', key || 'missing', {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' }
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 
 // Veza sa serverom za slike se otvara odmah, pre prvog zahteva.
