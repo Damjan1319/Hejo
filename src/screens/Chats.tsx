@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { displayName, useApp } from '../lib/app';
 import { clock } from '../lib/i18n';
 import { supabase } from '../lib/supabase';
@@ -10,6 +10,7 @@ import { Avatar, GroupAvatar, Spinner } from '../components/ui';
 export default function Chats() {
   const { me, t, lang, profiles } = useApp();
   const nav = useNavigate();
+  const { id: activeId } = useParams();
   const [rows, setRows] = useState<ConversationRow[] | null>(null);
   const [people, setPeople] = useState<Record<string, MiniProfile>>({});
   const [q, setQ] = useState('');
@@ -67,7 +68,7 @@ export default function Chats() {
         </div>
         {rows === null && <Spinner />}
         {visible.map((r) => (
-          <button key={r.id} className="card thread-row" onClick={() => nav(`/poruke/${r.id}`)}>
+          <button key={r.id} className={'card thread-row' + (r.id === activeId ? ' active' : '')} aria-current={r.id === activeId ? 'page' : undefined} onClick={() => nav(`/poruke/${r.id}`)}>
             {r.is_group ? <GroupAvatar name={r.name} /> : <Avatar p={people[r.other_id ?? '']} size={46} />}
             <span className="col grow min0">
               <span className="row between gap8">

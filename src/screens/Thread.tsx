@@ -20,7 +20,7 @@ function ChatImage({ path, className }: { path: string; className?: string }) {
   return url ? <img className={className} src={url} alt="" /> : <span className={className + ' img-wait'} />;
 }
 
-export default function Thread() {
+export default function Thread({ embedded = false }: { embedded?: boolean }) {
   const { id } = useParams();
   const { me, t, lang, toast, profiles, refreshCounts } = useApp();
   const nav = useNavigate();
@@ -158,7 +158,7 @@ export default function Thread() {
   return (
     <div className="thread">
       <header className="bar line">
-        <button className="sq" aria-label={t.back} onClick={() => nav('/poruke')}><IconBack /></button>
+        {!embedded && <button className="sq" aria-label={t.back} onClick={() => nav('/poruke')}><IconBack /></button>}
         <button className="author grow min0" onClick={() => other && nav(`/u/${other.username}`)}>
           {conv.is_group ? <GroupAvatar name={conv.name} size={40} /> : <Avatar p={other} size={40} />}
           <span className="col min0">

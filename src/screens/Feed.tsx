@@ -67,7 +67,7 @@ export default function Feed() {
 
   return (
     <>
-      <header className="bar big">
+      <header className="bar big mobile-only">
         <div className="row gap8"><Logo /><span className="wordmark">hejo</span></div>
         <button className="sq rel" aria-label={t.notifications} onClick={() => nav('/obavestenja')}>
           <IconBell />
@@ -75,6 +75,7 @@ export default function Feed() {
         </button>
       </header>
       <div className="scroll">
+        <h1 className="h-title desktop-only">{t.feed}</h1>
         <div className="search">
           <IconSearch size={18} />
           <label className="sr" htmlFor="ljudi">{t.findPh}</label>

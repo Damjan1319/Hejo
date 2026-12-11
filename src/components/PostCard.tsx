@@ -113,10 +113,9 @@ export function PostCard({ post, onChange, onDeleted, showHeader = true, bigText
               key={path}
               src={postPhoto(path, 'm')}
               srcSet={`${postPhoto(path, 's')} 480w, ${postPhoto(path, 'm')} 1080w, ${postPhoto(path)} 2048w`}
-              sizes={photos.length > 1 ? '(max-width: 480px) 46vw, 222px' : '(max-width: 480px) 92vw, 446px'}
+              sizes={photos.length > 1 ? '(max-width: 480px) 46vw, 300px' : '(max-width: 480px) 92vw, 600px'}
               alt={t.photo}
               draggable={false}
-              style={{ height: photos.length > 1 ? 180 : 280 }}
               loading={priority && i === 0 ? 'eager' : 'lazy'}
               fetchPriority={priority && i === 0 ? 'high' : 'auto'}
               decoding="async"

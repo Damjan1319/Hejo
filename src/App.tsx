@@ -14,6 +14,9 @@ import Chats from './screens/Chats';
 import NewGroup from './screens/NewGroup';
 import Thread from './screens/Thread';
 import Notifications from './screens/Notifications';
+import ChatSplit from './screens/ChatSplit';
+import { FeedAside, Sidebar } from './components/Sidebar';
+import { useDesktop } from './hooks/useDesktop';
 
 function TabBar() {
   const { t, unreadChats } = useApp();
@@ -47,6 +50,7 @@ function OpenDm() {
 export default function App() {
   const { session, ready, me, t } = useApp();
   const loc = useLocation();
+  const desktop = useDesktop();
 
   if (!isConfigured) {
     return (
@@ -60,16 +64,18 @@ export default function App() {
   if (!session) return <><Auth /><Toast /></>;
   if (!me) return <div className="screen"><Spinner /></div>;
 
-  const withTabs = ['/', '/poruke', '/profil'].includes(loc.pathname);
+  const withTabs = !desktop && ['/', '/poruke', '/profil'].includes(loc.pathname);
+  const chatArea = desktop && /^\/poruke(\/(?!nova-grupa)[^/]+)?$/.test(loc.pathname);
   return (
-    <div className="app">
-      <main className={'screen' + (withTabs ? ' with-tabs' : '')}>
+    <div className={'app' + (desktop ? ' desktop' : '')}>
+      {desktop && <Sidebar />}
+      <main className={'screen' + (withTabs ? ' with-tabs' : '') + (chatArea ? ' wide' : '')}>
         <Routes>
           <Route path="/" element={<Feed />} />
           <Route path="/nova" element={<NewPost />} />
-          <Route path="/poruke" element={<Chats />} />
+          <Route path="/poruke" element={desktop ? <ChatSplit /> : <Chats />} />
           <Route path="/poruke/nova-grupa" element={<NewGroup />} />
-          <Route path="/poruke/:id" element={<Thread />} />
+          <Route path="/poruke/:id" element={desktop ? <ChatSplit /> : <Thread />} />
           <Route path="/dm/:userId" element={<OpenDm />} />
           <Route path="/obavestenja" element={<Notifications />} />
           <Route path="/profil" element={<ProfileScreen own />} />
@@ -79,6 +85,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
+      {desktop && loc.pathname === '/' && <FeedAside />}
       {withTabs && <TabBar />}
       <Toast />
     </div>
