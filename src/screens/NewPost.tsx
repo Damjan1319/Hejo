@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { promptText } from '../lib/prompts';
 import { useApp } from '../lib/app';
 import { IMAGE_ACCEPT, isImageFile, preparePhotoSet, type PhotoSet } from '../lib/image';
 import { uploadPhotoSet } from '../lib/upload';
@@ -10,7 +11,9 @@ import { Label, Segmented } from '../components/ui';
 interface Picked { id: string; set: PhotoSet | null; url: string | null }
 
 export default function NewPost() {
-  const { me, t, toast } = useApp();
+  const { me, t, toast, lang } = useApp();
+  const [params] = useSearchParams();
+  const topic = params.get('tema') !== null ? promptText(Number(params.get('tema')) || 0, lang) : null;
   const nav = useNavigate();
   const [text, setText] = useState('');
   const [picked, setPicked] = useState<Picked[]>([]);
@@ -67,8 +70,9 @@ export default function NewPost() {
       </header>
       <div className="scroll">
         <div className="card pad16 col gap8">
+          {topic && <span className="topic-chip">{t.topicOfDay} · {topic}</span>}
           <Label htmlFor="nova">{t.whatsNew}</Label>
-          <textarea id="nova" className="bare" rows={5} maxLength={2000} value={text} placeholder={t.draftPh} onChange={(e) => setText(e.target.value)} />
+          <textarea id="nova" className="bare" rows={5} maxLength={2000} value={text} placeholder={topic ? topic + '…' : t.draftPh} onChange={(e) => setText(e.target.value)} />
           {picked.length > 0 && (
             <div className="thumbs">
               {picked.map((p) => (

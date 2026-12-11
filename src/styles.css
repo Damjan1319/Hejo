@@ -325,3 +325,28 @@ textarea.bare { border: 0; outline: none; resize: none; background: transparent;
 /* Desna kartica na računaru */
 .feat { display: flex; gap: 12px; align-items: flex-start; }
 .feat-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; margin-top: 6px; }
+
+/* Tih dan na Feed-u */
+.quiet { display: flex; flex-direction: column; gap: 10px; padding: 22px 18px 18px; text-align: center; align-items: center; }
+.quiet-art { position: relative; width: 120px; height: 74px; border-radius: 0; background: none; }
+.quiet-art span[class^="q"] { position: absolute; border-radius: 50%; animation: qfloat 4.5s ease-in-out infinite; }
+.quiet-art .q1 { width: 52px; height: 52px; left: 10px; top: 14px; background: var(--accent); }
+.quiet-art .q2 { width: 52px; height: 52px; left: 40px; top: 14px; background: var(--tomato); mix-blend-mode: multiply; animation-delay: -1.5s; }
+.quiet-art .q3 { width: 24px; height: 24px; left: 86px; top: 4px; background: var(--saffron); animation-delay: -3s; }
+.quiet-art.hop-a .q1, .quiet-art.hop-b .q1 { animation: qhop 0.55s ease; }
+.quiet-art.hop-a .q2, .quiet-art.hop-b .q2 { animation: qhop 0.55s 0.08s ease; }
+.quiet-art.hop-a .q3, .quiet-art.hop-b .q3 { animation: qhop 0.55s 0.16s ease; }
+.quiet-hi { position: absolute; right: -36px; top: -8px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 10px 10px 10px 2px; animation: qhi 1.6s ease forwards; }
+@keyframes qfloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes qhop { 0% { transform: translateY(0); } 40% { transform: translateY(-16px); } 70% { transform: translateY(2px); } 100% { transform: translateY(0); } }
+@keyframes qhi { 0% { opacity: 0; transform: translateY(6px) scale(0.9); } 15%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .quiet-art span { animation: none !important; } }
+.quiet-title { margin: 4px 0 0; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 22px; letter-spacing: -0.4px; }
+.topic { width: 100%; margin-top: 6px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; border-radius: 18px; background: var(--soft); border: 1px dashed var(--line); }
+.topic-label { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--tomato); }
+.topic-text { font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 19px; font-weight: 700; line-height: 1.25; }
+.topic-chip { align-self: flex-start; font-size: 12px; font-weight: 600; color: var(--tomato); background: #FBE7E2; padding: 4px 10px; border-radius: 999px; }
+.quiet-earlier { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); text-align: left; }
+.quiet-earlier .stack { display: flex; }
+.quiet-earlier .stack > * + * { margin-left: -10px; box-shadow: 0 0 0 2px var(--card); }
+.accent { color: var(--accent); }

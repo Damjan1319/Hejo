@@ -7,6 +7,7 @@ import type { MiniProfile, Post } from '../lib/types';
 import { IconBell, IconDown, IconSearch, Logo } from '../components/Icons';
 import { PostCard } from '../components/PostCard';
 import { Avatar, Spinner } from '../components/ui';
+import { QuietDay } from '../components/QuietDay';
 
 const PAGE = 20;
 
@@ -30,6 +31,13 @@ export default function Feed() {
   const [loadingOld, setLoadingOld] = useState(false);
   const [q, setQ] = useState('');
   const [results, setResults] = useState<MiniProfile[] | null>(null);
+  const [peek, setPeek] = useState<Post[] | null>(null);
+
+  // Kad je danas prazno: ko se od tvojih javljao ranije.
+  useEffect(() => {
+    if (!me || today?.length !== 0 || peek) return;
+    fetchFeed(me.id, { before: startOfToday(), limit: 8 }).then((v) => setPeek(v.filter((p) => p.author_id !== me.id))).catch(() => setPeek([]));
+  }, [me, today, peek]);
 
   useEffect(() => {
     if (!me) return;
@@ -94,13 +102,16 @@ export default function Feed() {
         )}
         <p className="label">{t.today}</p>
         {today === null && <Spinner />}
-        {today?.length === 0 && <p className="muted center">{t.emptyFeed}</p>}
+        {today?.length === 0 && (
+          <QuietDay earlier={peek} onEarlier={() => { if (!olderOpen) loadOlder(); window.setTimeout(() => document.getElementById('ranije')?.scrollIntoView({ behavior: 'smooth' }), 50); }}
+            onFind={() => document.getElementById('ljudi')?.focus()} />
+        )}
         {today?.map((p, i) => <PostCard key={p.id} post={p} onChange={update('today')} onDeleted={removed} priority={i === 0} />)}
         <div className="divider"><span />{t.allToday}<span /></div>
         {!olderOpen && <button className="btn pill center-self" onClick={loadOlder}><IconDown size={16} />{t.loadEarlier}</button>}
         {olderOpen && (
           <>
-            <p className="label">{t.earlier}</p>
+            <p className="label" id="ranije">{t.earlier}</p>
             {older.map((p) => <PostCard key={p.id} post={p} onChange={update('older')} onDeleted={removed} />)}
             {loadingOld && <Spinner />}
             {!loadingOld && !noMore && <button className="btn pill center-self" onClick={loadOlder}><IconDown size={16} />{t.loadEarlier}</button>}
